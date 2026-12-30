@@ -1,0 +1,62 @@
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+BANDS = {
+    100: 'Aurum Standard',
+    92: 'Upper First', 85: 'Upper First', 82: 'Upper First',
+    78: 'First', 75: 'First', 72: 'First',
+    68: 'Upper Second (2:1)', 65: 'Upper Second (2:1)', 62: 'Upper Second (2:1)',
+    58: 'Lower Second (2:2)', 55: 'Lower Second (2:2)', 52: 'Lower Second (2:2)',
+    48: 'Third', 45: 'Third', 42: 'Third',
+    38: 'Condonable Fail', 35: 'Condonable Fail', 32: 'Condonable Fail',
+    25: 'Fail', 15: 'Fail', 5: 'Fail', 0: 'Deficit Opus'
+}
+
+
+def read_name():
+    while True:
+        name = ' '.join(input('Name: ').split())
+        if any(c.isalpha() for c in name):
+            if all(c.isalpha() or c in " -'’." for c in name):
+                return name
+        print('Enter a name using letters.')
+
+
+def read_score(label):
+    while True:
+        try:
+            mark = Decimal(input(label + ': '))
+            if mark.is_finite() and 0 <= mark <= 100:
+                return mark
+        except InvalidOperation:
+            pass
+        print('Enter a number from 0 to 100.')
+
+
+def determine_category(score):
+    if not score.is_finite() or not 0 <= score <= 100:
+        return None, 'Ungraded'
+    point = min(BANDS, key=lambda b: abs(score - b))
+    return point, BANDS[point]
+
+
+while True:
+    sid = input('Two-digit ID: ').strip()
+    if len(sid) == 2 and sid.isascii() and sid.isdigit():
+        break
+    print('Enter two digits, for example 01.')
+
+name = read_name()
+cw1 = read_score('Coursework 1')
+cw2 = read_score('Coursework 2')
+cw3 = read_score('Coursework 3')
+exam = read_score('Final exam')
+
+overall_score = (cw1 * Decimal('0.10') + cw2 * Decimal('0.20')
+                 + cw3 * Decimal('0.30') + exam * Decimal('0.40'))
+shown = overall_score.quantize(Decimal('0.1'), ROUND_HALF_UP)
+point, category = determine_category(overall_score)
+
+print(f'Student {sid} - {name}')
+print(f'Raw score: {overall_score:f}')
+print(f'One decimal place: {shown}')
+print(f'Grade boundary: {point} - {category}')
