@@ -1,0 +1,122 @@
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+BANDS = {
+    100: 'Aurum Standard',
+    92: 'Upper First', 85: 'Upper First', 82: 'Upper First',
+    78: 'First', 75: 'First', 72: 'First',
+    68: 'Upper Second (2:1)', 65: 'Upper Second (2:1)', 62: 'Upper Second (2:1)',
+    58: 'Lower Second (2:2)', 55: 'Lower Second (2:2)', 52: 'Lower Second (2:2)',
+    48: 'Third', 45: 'Third', 42: 'Third',
+    38: 'Condonable Fail', 35: 'Condonable Fail', 32: 'Condonable Fail',
+    25: 'Fail', 15: 'Fail', 5: 'Fail', 0: 'Deficit Opus'
+}
+
+
+def read_name():
+    while True:
+        name = input('Name: ').strip()
+        valid = True
+        has_letter = False
+        for character in name:
+            if character.isalpha():
+                has_letter = True
+            elif character not in " -'’.":
+                valid = False
+        if valid and has_letter:
+            return name
+        print('Enter a valid name.')
+
+
+def read_score(label):
+    while True:
+        try:
+            score = Decimal(input(label + ': '))
+            if score.is_finite() and 0 <= score <= 100:
+                return score
+        except InvalidOperation:
+            pass
+        print('Enter a number between 0 and 100.')
+
+
+def determine_category(score):
+    closest = 100
+    for point in BANDS:
+        if abs(score - point) < abs(score - closest):
+            closest = point
+    return closest, BANDS[closest]
+
+
+def setup_module():
+    while True:
+        choice = input('Custom module (y/n)? ').strip().lower()
+        if choice == 'n':
+            return {'Coursework 1': 10, 'Coursework 2': 20,
+                    'Coursework 3': 30, 'Final exam': 40}
+        if choice == 'y':
+            break
+        print('Please enter y or n.')
+
+    weights = {}
+    remaining = 100
+    while remaining > 0:
+        name = input('Assessment name: ').strip()
+        duplicate = False
+        for label in weights:
+            if label.lower() == name.lower():
+                duplicate = True
+        if not name or duplicate:
+            print('Enter a unique assessment name.')
+            continue
+        try:
+            weight = int(input(f'Weight (1-{remaining}%): '))
+            if 1 <= weight <= remaining:
+                weights[name] = weight
+                remaining = remaining - weight
+            else:
+                print('Invalid weight.')
+        except ValueError:
+            print('Enter a whole number.')
+    return weights
+
+
+weights = setup_module()
+students = {}
+
+# Collect student records.
+while True:
+    sid = input('ID (or end): ').strip()
+    if sid.lower() == 'end':
+        break
+    if len(sid) != 2 or not sid.isascii() or not sid.isdigit():
+        print('Enter a two-digit ID.')
+        continue
+    if sid in students:
+        print('ID already used.')
+        continue
+
+    name = read_name()
+    marks = []
+    total = Decimal('0')
+    for assessment in weights:
+        score = read_score(assessment)
+        marks.append(str(score))
+        total = total + score * weights[assessment] / 100
+
+    rounded = total.quantize(Decimal('0.1'), ROUND_HALF_UP)
+    point, category = determine_category(total)
+    students[sid] = [name] + marks + [str(total), str(rounded),
+                                     str(point), category]
+    print(f'{sid}: {total} - {category}')
+
+# Display and save the results in ID order.
+if students:
+    headings = ['ID', 'Name'] + list(weights) + ['Raw', '1 dp', 'Grade', 'Category']
+    table = ' | '.join(headings) + '\n'
+    for sid in sorted(students):
+        table = table + ' | '.join([sid] + students[sid]) + '\n'
+    print(table)
+    with open('students.txt', 'w', encoding='utf-8') as file:
+        file.write(table)
+    print('Results saved to students.txt')
+else:
+    print('No student records entered.')
